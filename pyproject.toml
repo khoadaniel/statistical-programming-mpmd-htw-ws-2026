@@ -61,6 +61,13 @@ dependencies = [
     "langgraph-checkpoint-sqlite>=3.1.3",
     "deepagents>=0.7.32",
     "agentevals>=0.0.9",
+    # reinforcement learning (Session 99): games and robots, ready-made algorithms on PyTorch, films of the games
+    "gymnasium[classic-control,toy-text,mujoco]>=1.4,<1.5",
+    "mujoco==3.11.0",  # FetchReach-v4 crashes on creation with mujoco 3.12 to 3.17
+    "gymnasium-robotics>=1.4,<1.5",
+    "stable-baselines3>=2.9,<2.10",
+    "imageio>=2.37",
+    "pillow>=11",
     # packages needed by single third-party notebooks (extras and the ISLP labs)
     "colorspacious>=1.1",
     "python-dotenv>=1.0",
