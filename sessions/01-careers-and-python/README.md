@@ -65,7 +65,7 @@
 
 ## Practice · From pandas to scikit-learn
 
-[Open notebook](workbooks/08-practice-pandas-to-linear-regression.ipynb)
+[Open notebook](workbooks/08-end-to-end-practice-pandas-to-linear-regression.ipynb)
 
 - Read the Berlin listings, clean them with Boolean masks, split them into training and test listings.
 - Fit a linear regression, `price = a * guests + b`, and measure it with R², the average error in euros and a 95 % interval.
