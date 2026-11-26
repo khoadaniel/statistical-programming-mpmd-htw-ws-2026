@@ -23,6 +23,14 @@
 - A documented cleaning pipeline: rule, rows, action and reason for every step; preprocessing pipelines in scikit-learn.
 - Worked example: the cleaned table of Berlin listings with its cleaning log, validated by tests.
 
+## Practice · From missing values to a model
+
+[Open notebook](workbooks/03-end-to-end-practice-imputation-scaling-linear-regression.ipynb)
+
+- Split the listings into training and test listings before any preparation, and keep the segment of Session 1 with the same numbers.
+- Fill missing bedrooms and bathrooms with `SimpleImputer` and scale with `StandardScaler`: learned on the training listings, applied to both.
+- Fit a linear regression on guests, bedrooms and bathrooms, compare it with the line of Session 1, and repeat the steps as one scikit-learn pipeline.
+
 ## Team project until the next session
 
 A data quality report of the decisions. It is not graded; share it for feedback.
