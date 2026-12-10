@@ -14,7 +14,7 @@
 - Macro-F1 for several classes: macro, weighted and micro averages, a three-class contract task.
 - Worked example: rule, k-NN and logistic regression compared for the retention team.
 
-**End-to-end: classification.** Breast cancer diagnosis from cell measurements in seven steps from the problem to the report: logistic regression, the same model tuned with a grid search, and gradient boosting, each scored with accuracy, precision, recall and F1 and a confusion matrix; the report gives 95% intervals (Wilson and bootstrap) for each score and for the gain of each step, with a note on TabPFN.
+**End-to-end: classification.** Breast cancer diagnosis from cell measurements in seven steps from the problem to the report: logistic regression, the same model tuned with a grid search, and gradient boosting, compared by ROC AUC on the same 5 cross-validation folds of the training set; the threshold of the chosen model tuned for F1 on the same folds; the test set used once, with accuracy, precision, recall, F1 and a confusion matrix. Appendix A gives bootstrap 95% intervals for each model and the paired interval of the difference; Appendix B shows F2.
 
 [Open notebook](workbooks/end-to-end-classification.ipynb)
 
