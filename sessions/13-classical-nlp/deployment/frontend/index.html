@@ -1,0 +1,179 @@
+<!--
+  frontend/index.html: the structure of the web page (what is on it). style.css says how it looks,
+  app.js says what it does.
+  Where it fits: nginx in the front-end container sends this file to the browser at http://localhost:3001.
+  The page sends each review to /api/predict and asks /api/health whether the back end is up;
+  nginx passes both requests on to the back end.
+  The page is laid out for a laptop screen: input and result side by side, the explanation below at full width.
+-->
+
+<!-- <!DOCTYPE html>: tells the browser this is a modern HTML page -->
+<!DOCTYPE html>
+<!-- lang="en": the page is in English (screen readers and translators use this) -->
+<html lang="en">
+<head>
+  <!-- charset: how the text is encoded; UTF-8 covers every language -->
+  <meta charset="utf-8">
+  <!-- viewport: on small screens, use the screen width instead of a zoomed-out view -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- color-scheme: this page is light only, so the browser draws its controls light too -->
+  <meta name="color-scheme" content="light">
+  <!-- title: the text on the browser tab -->
+  <title>Movie review sentiment</title>
+  <!-- the font Archivo (open licence) from Google Fonts: weights 400 to 800 and widths 62 % to 125 %.
+       preconnect opens the connection early, so the font arrives sooner. Offline, style.css falls back to system-ui -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+  <!-- link our own style sheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- main: the main content; class="page" connects it to the rules for .page in style.css -->
+  <main class="page">
+
+    <!-- the top bar: what the model is, and whether the back end answers (app.js asks /api/health) -->
+    <nav class="topbar">
+      <span class="badge">TF-IDF · naive Bayes</span>
+      <!-- id="..." gives an element a unique name that app.js can find -->
+      <span id="api-status" class="status">
+        <span class="status-dot"></span><span id="api-status-text">Checking the API…</span>
+      </span>
+    </nav>
+
+    <!-- header: the title and one sentence about the page -->
+    <header class="intro">
+      <h1>Movie review sentiment</h1>
+      <p class="subtitle">Type a short film review. The model estimates how likely it is to be positive, and shows which words decided it.</p>
+    </header>
+
+    <!-- the first row: two columns, the input on the left and the result on the right -->
+    <div class="workspace">
+
+      <!-- section: the input card -->
+      <section class="card">
+        <!-- label for="review-input": clicking the label puts the cursor in the text box with that id -->
+        <label for="review-input" class="field-label">Your review</label>
+        <!-- textarea: a text box with several lines; maxlength: the browser stops typing at 5,000 characters,
+             the same limit as the API (MAX_REVIEW_CHARACTERS in backend/src/movie_review_sentiment/config.py) -->
+        <textarea id="review-input" rows="5" maxlength="5000"
+                  placeholder="a warm , funny and beautifully acted film ."></textarea>
+
+        <!-- the live character count, and one line on why there is a limit at all -->
+        <div class="meta-row">
+          <span id="character-count" class="counter">0 / 5,000 characters</span>
+          <span class="limit-note">No context window: TF-IDF reads every word. The limit is a rule of the API.</span>
+        </div>
+
+        <!-- example reviews; a click puts the text into the box. data-text holds the text for app.js -->
+        <div class="examples">
+          <span class="examples-label">Try</span>
+          <button type="button" class="chip" data-text="a warm , funny and beautifully acted film .">warm and funny</button>
+          <button type="button" class="chip" data-text="the plot is a mess and the jokes fall flat .">a mess</button>
+          <button type="button" class="chip" data-text="funny but so bad">funny but so bad</button>
+          <button type="button" class="chip" data-text="the plot is a mess but the cast is wonderful and the music is great .">mixed</button>
+        </div>
+
+        <div class="actions">
+          <!-- a small hint for the keyboard shortcut that app.js adds; kbd: a key on the keyboard -->
+          <span class="hint"><kbd>⌘</kbd> <kbd>Enter</kbd> or <kbd>Ctrl</kbd> <kbd>Enter</kbd></span>
+          <!-- button: app.js runs the prediction when it is clicked -->
+          <button id="predict-button" type="button" class="primary">Predict</button>
+        </div>
+        <!-- an empty paragraph for error messages; role="alert" makes screen readers announce new text -->
+        <p id="error-message" class="error" role="alert"></p>
+      </section>
+
+      <!-- section: the result card. Until the first result, it shows a short placeholder -->
+      <section class="card result-card">
+        <p id="result-empty" class="empty-state">The result appears here.</p>
+
+        <!-- hidden: not shown until app.js has a result -->
+        <div id="result-body" hidden>
+          <div class="result-top">
+            <!-- the label, for example "Positive"; app.js fills it in -->
+            <span id="result-label" class="pill"></span>
+            <div class="probability-block">
+              <!-- the probability as a percentage, for example "89.6 %" -->
+              <span id="result-probability" class="probability"></span>
+              <span class="probability-caption">probability of positive</span>
+            </div>
+          </div>
+
+          <!-- the bar: an outer track and an inner fill whose width app.js sets to the probability -->
+          <div class="bar-track">
+            <div id="result-bar" class="bar-fill"></div>
+            <!-- a thin mark at the threshold; app.js moves it to the right place -->
+            <div id="threshold-mark" class="threshold-mark"></div>
+          </div>
+          <div class="bar-scale"><span>0 %</span><span>the line is the threshold</span><span>100 %</span></div>
+
+          <!-- three small figures. dl: a list of names (dt) and values (dd) -->
+          <dl class="stats">
+            <div class="stat">
+              <dt>Model time</dt>
+              <dd id="model-latency"></dd>
+              <span class="stat-note">inside the back end</span>
+            </div>
+            <div class="stat">
+              <dt>Round trip</dt>
+              <dd id="round-trip-latency"></dd>
+              <span class="stat-note">there and back</span>
+            </div>
+            <div class="stat">
+              <dt>Threshold</dt>
+              <dd id="result-threshold"></dd>
+              <span class="stat-note">positive from here</span>
+            </div>
+          </dl>
+        </div>
+      </section>
+    </div>
+
+    <!-- section: how the model decided, at full width. hidden until the first result -->
+    <section id="explain-card" class="card explain-card" hidden>
+      <div class="explain-head">
+        <div>
+          <h2>How the model decided</h2>
+          <p class="explain-lead">
+            Every word and word pair pushes the decision. Its push is its <b>TF-IDF weight</b> in this review times its
+            <b>log-likelihood ratio</b>, log P(term | positive) − log P(term | negative), learned in training.
+            The pushes add up to the <b>log-odds</b>; the sigmoid turns the log-odds into the probability.
+          </p>
+        </div>
+        <!-- the legend: what the colours mean -->
+        <div class="legend">
+          <span><i class="swatch positive"></i>pushes to positive</span>
+          <span><i class="swatch negative"></i>pushes to negative</span>
+          <span><i class="swatch unknown"></i>never seen in training</span>
+        </div>
+      </div>
+
+      <!-- the review word by word, each word coloured by its push (app.js fills it in) -->
+      <div class="reading">
+        <span class="reading-label">The review as the model reads it</span>
+        <p id="review-reading" class="review-reading"></p>
+      </div>
+
+      <!-- the flow diagram: app.js draws it as SVG (scalable vector graphics) inside this element -->
+      <div id="flow" class="flow" role="img" aria-label="Flow from the words of the review to the decision"></div>
+
+      <!-- one line with the sum, for example "0.00 + 2.16 = 2.16 → σ → 89.6 %" -->
+      <p id="flow-equation" class="flow-equation"></p>
+    </section>
+
+    <!-- section: the history of this visit; it lives only in the page's memory -->
+    <section class="history">
+      <div class="history-head">
+        <h2>History of this visit</h2>
+        <span class="hint">Refreshing the page clears it. Nothing is stored.</span>
+      </div>
+      <!-- ol: an ordered list; app.js adds one list item per prediction, newest first -->
+      <ol id="history-list"></ol>
+    </section>
+  </main>
+
+  <!-- load app.js at the end, so that all the elements above already exist when it runs -->
+  <script src="app.js"></script>
+</body>
+</html>

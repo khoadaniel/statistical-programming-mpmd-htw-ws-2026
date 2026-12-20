@@ -1,0 +1,551 @@
+/*
+  frontend/style.css: how the page looks, in a Swiss style: black, white and one red. Bold, slightly wide
+  headings, thick black rules above each part of the page, square corners, 2-pixel black borders on the
+  controls, red for the main button, the focus ring and the accents on the left of a block.
+  Green and red also mark the two classes, positive and negative.
+  The font is Archivo, an open font (SIL Open Font License) that index.html loads from Google Fonts.
+  Without an internet connection the browser falls back to the system font (system-ui).
+  Where it fits: index.html links this file; nginx sends both to the browser.
+  CSS syntax: a selector (which elements), then { property: value; } rules.
+  .name selects elements with class="name"; #name selects the element with id="name".
+*/
+
+/* :root holds variables (custom properties) that the rest of the file reuses with var(--name) */
+:root {
+  --ink: #000000;             /* black: text, rules, borders */
+  --grey: #6b6b6b;            /* notes and labels */
+  --pale: #efefef;            /* light grey blocks */
+  --rule: #dddddd;            /* thin dividers */
+  --red: #e4002b;             /* the accent: main button, focus ring, left accents */
+  --positive: #1e9e3c;        /* green: the positive class */
+  --negative: #e4002b;        /* red: the negative class (the same red as the accent) */
+  --font: Archivo, system-ui, sans-serif;
+  --mono: ui-monospace, Menlo, monospace;
+}
+
+/* * selects every element; border-box makes width include padding and border, which makes sizes predictable */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;              /* at least the height of the window */
+  /* font shorthand: size / line height, then the font stack (the first font that exists is used) */
+  font: 16px/1.55 var(--font);
+  color: var(--ink);
+  background: #ffffff;
+}
+
+/* headings: extra bold and 12 % wider than normal (font-stretch works because Archivo has a width axis) */
+h1, h2 {
+  font-stretch: 112%;
+  font-weight: 800;
+  line-height: 1.05;
+  margin: 0 0 0.5em;
+}
+/* clamp(smallest, preferred, largest): the size follows the window width (vw) but stays in that range */
+h1 { font-size: clamp(32px, 5vw, 52px); }
+h2 { font-size: clamp(24px, 3vw, 34px); }
+
+/* every focused control (reached with Tab or a click) gets a thick red outline */
+:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
+/* --- Layout and text ---------------------------------------------------------------------------------- */
+
+/* the content column: up to 1240 pixels wide, centred */
+.page {
+  max-width: 1240px;
+  margin: 0 auto;                 /* auto left and right margins centre the column */
+  padding: 0 max(4vw, 16px) 80px; /* top, left and right, bottom */
+}
+
+/* the top bar: the model's name on the left, the API status on the right */
+.topbar {
+  display: flex;                  /* put the children side by side */
+  justify-content: space-between; /* push them to the two ends */
+  align-items: center;
+  padding: 18px 0;
+}
+
+/* the model's name as a black block with white text */
+.badge {
+  font: 700 13px/1 var(--mono);
+  color: #ffffff;
+  background: var(--ink);
+  padding: 7px 10px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--grey);
+}
+
+/* a small square: grey while checking, green when the API answers, red when it does not (classes set by app.js) */
+.status-dot {
+  width: 10px;
+  height: 10px;
+  background: #bbbbbb;
+}
+.status.online .status-dot  { background: var(--positive); }
+.status.offline .status-dot { background: var(--negative); }
+
+/* the header with the title: a thick black rule above it, like every part of the page */
+.intro {
+  border-top: 6px solid var(--ink);
+  padding-top: clamp(24px, 3vw, 44px);
+}
+
+.subtitle {
+  font-size: 18px;
+  margin: 0 0 clamp(24px, 3vw, 40px);
+  max-width: 70ch;                /* ch: the width of a "0"; about 70 characters per line reads best */
+}
+
+/* the first row: two columns, the input a little wider than the result */
+.workspace {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: clamp(20px, 3vw, 40px);
+  align-items: stretch;           /* both parts as tall as the taller one */
+}
+
+/* --- Parts of the page ------------------------------------------------------------------------------------- */
+
+/* a part of the page: no box, only a thick black rule above it */
+.card {
+  border-top: 6px solid var(--ink);
+  padding-top: 20px;
+}
+
+/* small titles of fields and figures: grey, slightly bold */
+.field-label,
+.stat dt,
+.reading-label {
+  display: block;                 /* on its own line */
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--grey);
+}
+.field-label { margin-bottom: 8px; }
+
+textarea {
+  width: 100%;
+  font: 17px/1.5 var(--font);
+  color: var(--ink);
+  padding: 12px 14px;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 0;               /* square corners (browsers round text boxes on some systems) */
+  resize: vertical;               /* the user may drag it taller, not wider */
+}
+/* the red focus ring from :focus-visible above also applies to the text box */
+textarea:focus { outline: 3px solid var(--red); outline-offset: 2px; }
+
+/* the counter and the note about the limit, under the text box */
+.meta-row {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--grey);
+}
+.counter {
+  white-space: nowrap;            /* never break "0 / 5,000 characters" over two lines */
+  font-variant-numeric: tabular-nums;   /* digits of equal width, so the number does not wobble */
+}
+.counter.near-limit { color: var(--red); font-weight: 700; }
+.limit-note { text-align: right; }
+
+/* the example reviews: a row of square buttons with black borders */
+.examples {
+  display: flex;
+  flex-wrap: wrap;                /* move to a new line when there is no room */
+  align-items: center;
+  gap: 6px;
+  margin-top: 18px;
+}
+.examples-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--grey);
+  margin-right: 6px;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;                /* the hand cursor shows that it can be clicked */
+  border-radius: 0;               /* square corners */
+}
+
+.chip {
+  font-size: 15px;
+  min-height: 40px;
+  color: var(--ink);
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  padding: 0 14px;
+}
+/* :hover while the mouse is over it: black with white text */
+.chip:hover { background: var(--ink); color: #ffffff; }
+
+/* the row under the examples: the shortcut on the left, the button on the right */
+.actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 22px;
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--grey);
+}
+
+/* kbd: a key drawn as a small grey block */
+kbd {
+  font: 600 12px var(--mono);
+  padding: 2px 6px;
+  background: var(--pale);
+  color: var(--ink);
+}
+
+/* the main button: solid red, square, white text */
+.primary {
+  font-size: 16px;
+  font-weight: 700;
+  font-stretch: 108%;
+  min-height: 48px;
+  color: #ffffff;
+  background: var(--red);
+  border: 2px solid var(--red);
+  padding: 0 32px;
+}
+/* :hover turns it black; :disabled while a request is running */
+.primary:hover { background: var(--ink); border-color: var(--ink); }
+.primary:disabled { opacity: 0.5; cursor: default; }
+
+.error {
+  color: var(--red);
+  font-size: 14px;
+  font-weight: 600;
+  margin: 10px 0 0;
+  min-height: 1em;                /* keeps the space, so the page does not jump when a message appears */
+}
+
+/* --- The result ---------------------------------------------------------------------------------------- */
+
+.result-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;        /* the placeholder sits in the middle */
+}
+
+/* the placeholder: a pale block */
+.empty-state {
+  text-align: center;
+  color: var(--grey);
+  font-size: 15px;
+  margin: 0;
+  padding: 48px 16px;
+  background: var(--pale);
+}
+
+/* a result fades in; the animation "appear" is defined below */
+#result-body:not([hidden]),
+.explain-card:not([hidden]) {
+  animation: appear 0.3s ease-out;
+}
+
+/* @keyframes: the start and end state of an animation; the browser fills in the steps between them */
+@keyframes appear {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.result-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+/* the label as a solid block with white text; app.js adds the class "positive" or "negative" */
+.pill {
+  font-size: 15px;
+  font-weight: 800;
+  font-stretch: 112%;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  padding: 6px 12px;
+  white-space: nowrap;
+}
+.pill.positive { background: var(--positive); }
+.pill.negative { background: var(--negative); }
+
+.probability-block {
+  display: flex;
+  flex-direction: column;         /* the number above its caption */
+  align-items: flex-end;
+}
+/* the probability as a very large, extra bold, wide number */
+.probability {
+  font-size: clamp(44px, 6vw, 68px);
+  font-weight: 800;
+  font-stretch: 112%;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.probability-caption {
+  font-size: 13px;
+  color: var(--grey);
+  margin-top: 6px;
+}
+
+/* the track of the bar; position: relative lets the threshold mark be placed inside it */
+.bar-track {
+  position: relative;
+  height: 22px;
+  background: var(--pale);
+  margin: 24px 0 6px;
+}
+
+/* the coloured fill: its width starts at 0 and grows when app.js sets it */
+.bar-fill {
+  height: 100%;
+  width: 0;
+  transition: width 0.6s ease-out;
+}
+.bar-fill.positive { background: var(--positive); }
+.bar-fill.negative { background: var(--negative); }
+
+/* a black line at the threshold, a little taller than the bar */
+.threshold-mark {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 3px;
+  background: var(--ink);
+}
+
+.bar-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--grey);
+}
+
+/* the three figures side by side, each a pale block with a red line on its left */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 22px 0 0;
+}
+.stat {
+  padding: 10px 12px;
+  background: var(--pale);
+  border-left: 4px solid var(--red);
+}
+/* dd: the value of a figure (its name, dt, is styled with the field labels above) */
+.stat dd {
+  margin: 4px 0 2px;
+  font: 700 22px/1.2 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.stat-note {
+  font-size: 12.5px;
+  color: var(--grey);
+}
+
+/* --- How the model decided ------------------------------------------------------------------------------ */
+
+.explain-card {
+  margin-top: clamp(32px, 4vw, 56px);
+}
+
+.explain-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 32px;
+}
+.explain-lead {
+  margin: 0;
+  max-width: 76ch;
+}
+.explain-lead b { font-weight: 700; }
+
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--grey);
+  white-space: nowrap;
+}
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+.swatch.positive { background: var(--positive); }
+.swatch.negative { background: var(--negative); }
+.swatch.unknown  { background: #ffffff; outline: 1px dashed #999999; outline-offset: -1px; }
+
+/* the review word by word: a light grey block with a thick red line on its left */
+.reading {
+  margin-top: 24px;
+  padding: 18px 22px;
+  background: #f6f6f6;
+  border-left: 6px solid var(--red);
+}
+.review-reading {
+  margin: 8px 0 0;
+  font-size: 19px;
+  line-height: 2.1;               /* room for the coloured backgrounds of the words */
+}
+/* one word; app.js sets its background colour and strength from its push */
+.word {
+  padding: 3px 5px;
+}
+.word.unknown { color: #999999; outline: 1px dashed #999999; outline-offset: -1px; }
+.word.ignored { color: #bbbbbb; }  /* punctuation and one-letter words: the vectorizer drops them */
+.word.linked { outline: 2px solid var(--ink); outline-offset: -1px; }  /* the words of the term under the mouse */
+
+/* the flow diagram */
+.flow {
+  margin-top: 24px;
+}
+.flow svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--font);       /* SVG text takes the page font */
+}
+
+/* column titles above the diagram */
+.flow-heading {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--grey);
+}
+
+/* one term: its box and its arrow; dimmed when another term is under the mouse */
+.flow-row { transition: opacity 0.2s; cursor: default; }
+.flow-rows:hover .flow-row { opacity: 0.25; }
+.flow-rows:hover .flow-row:hover { opacity: 1; }
+
+.flow-chip { stroke: none; }
+.flow-term { font-family: var(--mono); font-size: 14px; font-weight: 600; fill: var(--ink); }
+.flow-value { font-family: var(--mono); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.flow-detail { font-size: 11.5px; fill: var(--grey); font-variant-numeric: tabular-nums; }
+
+/* the arrow of a term: a pale band and, on top, a dashed line whose dashes move towards the sum */
+.flow-band { fill: none; opacity: 0.18; }
+.flow-stream {
+  fill: none;
+  stroke-linecap: butt;           /* square ends: the dashes are small squares */
+  stroke-dasharray: 3 13;         /* short dashes with long gaps look like particles */
+  animation: stream 1.1s linear infinite;
+}
+/* moving the dash pattern backwards makes the dashes travel forwards along the path */
+@keyframes stream {
+  to { stroke-dashoffset: -16; }
+}
+
+/* the sum, sigmoid and decision boxes: white with a 2-pixel black border */
+.flow-node { fill: #ffffff; stroke: var(--ink); stroke-width: 2; }
+.flow-node-title { font-size: 13px; font-weight: 600; fill: var(--grey); }
+.flow-node-value { font-size: 28px; font-weight: 800; font-stretch: 112%; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.flow-node-note { font-size: 12px; fill: var(--grey); }
+.flow-link { fill: none; stroke: #bbbbbb; stroke-width: 2; }
+.flow-link-stream { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 3 11; animation: stream 1.1s linear infinite; }
+
+/* the sum in one line, in a pale block */
+.flow-equation {
+  margin: 18px 0 0;
+  padding: 14px 16px;
+  background: var(--pale);
+  text-align: center;
+  font: 14px/1.6 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.flow-equation b { color: var(--ink); }
+
+/* --- History -------------------------------------------------------------------------------------------- */
+
+.history {
+  margin-top: clamp(32px, 4vw, 56px);
+  border-top: 6px solid var(--ink);
+  padding-top: 20px;
+}
+.history-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.history h2 { margin: 0; }
+
+/* the history as a plain list: rows divided by thin lines */
+#history-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+/* :empty: no entries yet, so no empty list */
+#history-list:empty { display: none; }
+
+#history-list li {
+  display: flex;
+  align-items: center;
+  gap: 14px;                      /* space between the tag, the text and the figures */
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+  cursor: pointer;
+  animation: appear 0.25s ease-out;
+}
+#history-list li:hover { background: #f6f6f6; }
+
+/* the label tag of an entry is smaller than the one in the result */
+#history-list .pill { font-size: 12px; padding: 4px 8px; }
+
+/* the review text takes the free space; long texts end with "…" on one line */
+.history-text {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-figures {
+  font: 13px var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--grey);
+  white-space: nowrap;
+}
+.history-figures strong { color: var(--ink); }
+
+/* narrower windows: the input and the result one under the other */
+@media (max-width: 900px) {
+  .workspace { grid-template-columns: 1fr; }
+  .explain-head { flex-direction: column; gap: 16px; }
+  .limit-note { text-align: left; }
+}
+
+/* people who ask their system for less motion get no animations */
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

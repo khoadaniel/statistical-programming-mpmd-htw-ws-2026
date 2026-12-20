@@ -1,0 +1,8 @@
+# .gitignore: files that git must not track.
+# Where it fits: the model file is created by the training command on each laptop, so it is not stored in the repository.
+
+# the local Python environment of uv
+.venv/
+__pycache__/
+# the trained model; run `uv run --group train train-model` to create it
+models/*.joblib

@@ -30,7 +30,8 @@ A **terminal** is where you type the commands below: on macOS the app *Terminal*
 | 4 | [Get the course repository and create the environment](#step-4--get-the-course-repository-and-create-the-environment) | `uv sync` finishes |
 | 5 | [Check your setup](#step-5--check-your-setup) | `uv run check_setup` ends with ✅ |
 | 6 | [Open the repository in VS Code and run a notebook](#step-6--open-the-repository-in-vs-code-and-run-a-notebook) | the kernel reads `statistical-programming (3.14…)` |
-| 7 | [Download the course data](#step-7--download-the-course-data) | the data check lists the files |
+| 7 | [Check the course data](#step-7--check-the-course-data) | the data check lists the files |
+| 8 | [Install Docker Desktop (with Docker Compose)](#step-8--install-docker-desktop-with-docker-compose) | `docker compose version` |
 
 ## Step 1 · Install VS Code
 
@@ -190,7 +191,7 @@ uv sync
 uv run check_setup
 ```
 
-The check looks at your computer, Git and your Git identity, uv, Python and the course environment, the main course packages, and the VS Code settings of the repository. It prints one line per check:
+The check looks at your computer, Git and your Git identity, uv, Python and the course environment, the main course packages, the VS Code settings of the repository, and Docker. Docker is installed only in step 8, so until then its lines show ⚠️. It prints one line per check:
 
 - ✅ the check passed;
 - ⚠️ something to fix before it is needed (for example your Git name and e-mail before Session 2); you can start Session 1;
@@ -222,7 +223,43 @@ The notebooks read two datasets that are stored with Git LFS. Because you ran `g
 
 If a data file contains only three lines of text (it starts with `version https://git-lfs.github.com`), Git LFS was not switched on when you downloaded. Run `git lfs install`, then `git lfs pull`.
 
-You are ready for Session 1.
+## Step 8 · Install Docker Desktop (with Docker Compose)
+
+The deployment workspaces of the course run a model as a small web application in **containers**, started with **Docker Compose** (`docker compose up`). Docker's recommended way to get Compose is **Docker Desktop**, which includes Docker Engine, the `docker` command and Docker Compose. It is free for education and personal use ([licence](https://docs.docker.com/subscription/desktop-license/)). It needs a few GB of disk space for itself and the images you build.
+
+<details open>
+<summary><b>macOS</b></summary>
+
+Download **Docker Desktop for Mac with Apple silicon**, open the `.dmg` file, drag Docker into *Applications* and start it once; accept the terms. Official guide: [Install Docker Desktop on Mac](https://docs.docker.com/desktop/setup/install/mac-install/).
+</details>
+
+<details>
+<summary><b>Windows</b></summary>
+
+Download **Docker Desktop for Windows x86_64**, run the installer and keep the option to use **WSL 2** (the default), then restart if asked and start Docker Desktop once. If the installer says that WSL is missing or too old, run `wsl --update` in PowerShell and start the installer again. Official guide: [Install Docker Desktop on Windows](https://docs.docker.com/desktop/setup/install/windows-install/).
+</details>
+
+<details>
+<summary><b>Linux</b></summary>
+
+Two official ways; both give the same `docker` and `docker compose` commands:
+
+- **Docker Desktop for Linux** (recommended, the same app as on macOS and Windows): it runs Docker in a small virtual machine and needs a 64-bit computer with KVM virtualization and a GNOME, KDE or MATE desktop. Official guide: [Install Docker Desktop on Linux](https://docs.docker.com/desktop/setup/install/linux/).
+- **Docker Engine with the Compose plugin**, if your computer does not meet these requirements: Docker runs directly on Linux, without a desktop app, as on a server. Install [Docker Engine](https://docs.docker.com/engine/install/) for your distribution (it includes the package `docker-compose-plugin`), then follow its *post-installation steps* so that you can run `docker` without `sudo`.
+</details>
+
+**Check.** Start Docker Desktop (on macOS and Windows the whale icon appears in the menu bar or the taskbar), open a new terminal and run:
+
+```bash
+docker compose version
+docker run --rm hello-world
+```
+
+The first command prints its version (`Docker Compose version v…`); the second downloads a tiny test image and prints *Hello from Docker!*. Then run `uv run check_setup` again: its Docker lines turn ✅. Docker only needs to run while you work with containers; you can quit Docker Desktop at other times.
+
+> **`docker compose` or `docker-compose`?** The course writes `docker compose`, with a **space**: Compose as a part (a plugin) of the `docker` command, which Docker Desktop and the `docker-compose-plugin` package install. An older, standalone program is called `docker-compose`, with a **hyphen** ([Docker: standalone Compose](https://docs.docker.com/compose/install/standalone/)). If you installed Docker some time ago, you may have only that one: `docker compose version` then fails with *'compose' is not a docker command*, while `docker-compose version` works. Install Docker Desktop as above (on Linux with Docker Engine: the package `docker-compose-plugin`) so that the command with the space works. Until then, you can type `docker-compose` wherever the course writes `docker compose`, if `docker-compose version` prints version 2 or later; version 1 is no longer updated.
+
+You are ready for the first class.
 
 ## Keeping up to date
 
@@ -239,7 +276,7 @@ Do it at the start of each session, before an exercise and before you open a not
 ## Later in the course
 
 - **Everything is in one environment.** `uv sync` installs all packages of the course at once, including PyTorch for the language-model sessions; there is nothing to add later. A few optional notebooks in Sessions 12 and 16 need other package versions and run in a temporary environment of their own; their session README gives the command.
-- **Databases** (Session 3 onwards) use PostgreSQL. The course environment includes it as the package `pixeltable-pgserver`, which starts a local server from Python: there is nothing else to install. The deployment session (16) needs [Docker Desktop](https://www.docker.com/products/docker-desktop/); its README gives the commands.
+- **Databases** (Session 3 onwards) use PostgreSQL. The course environment includes it as the package `pixeltable-pgserver`, which starts a local server from Python: there is nothing else to install. The deployment workspaces use Docker Compose from [step 8](#step-8--install-docker-desktop-with-docker-compose); their READMEs give the commands.
 - **Language models** (Sessions 14–15) work with a local model through [Ollama](https://ollama.com/) or with any OpenAI-compatible API; see the session READMEs.
 - **Workspaces** (Sessions 2, 15, 16) hold small projects, each with its own environment: `cd` into the project folder, then `uv sync` and `uv run pytest`. Sessions 2 and 15 keep several projects side by side in `workspace/`, for example `cd sessions/15-rag-and-agents/workspace/bti_assistant`. Session 2 has a tiny [StayCost CLI](sessions/02-software-engineering/workspace/staycost_cli/README.md), the command `staycost`, to try how a script becomes a command, and an Airbnb price model, a linear regression with a FastAPI service, to see how a machine learning project is organised.
 

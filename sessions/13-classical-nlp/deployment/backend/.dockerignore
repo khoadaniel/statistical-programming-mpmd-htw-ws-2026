@@ -1,0 +1,9 @@
+# .dockerignore: files and folders that Docker must not copy into the build context of the back end.
+# Where it fits: the back end is built from the backend folder (docker-compose.yml, build.context); without this
+# file, Docker would also send the local environment (.venv, large), which the image does not need.
+# One pattern per line.
+
+# the local Python environment that `uv run` creates on your laptop; the image builds its own
+.venv
+# compiled Python files
+__pycache__

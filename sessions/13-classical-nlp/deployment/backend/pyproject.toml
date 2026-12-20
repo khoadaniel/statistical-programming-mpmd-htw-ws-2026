@@ -1,0 +1,56 @@
+# pyproject.toml: the project file that uv reads.
+# It names the project, lists the libraries it needs (each pinned to one exact version, "=="),
+# names the command that trains the model, and says how to build the package in src/movie_review_sentiment/.
+# `uv lock` turns this list into uv.lock, which also pins every library that these libraries need,
+# so the training on your laptop and the back-end container use exactly the same versions.
+# This matters for the model file: a scikit-learn model saved with one version should be loaded with the same version.
+
+# [project]: a table (a section) with the basic facts about the project
+[project]
+# the name of the project; it is not published anywhere. uv turns the hyphens into underscores to find the
+# package folder: src/movie_review_sentiment/ (the "src layout")
+name = "movie-review-sentiment"
+# the version of this application; raise it when you release a changed model or API
+version = "1.0.0"
+# one sentence that says what the project is
+description = "A sentiment model for movie reviews, served by a FastAPI back end and an HTML front end."
+# the Python versions this project accepts: 3.14 only, the same as the rest of the course repository
+requires-python = ">=3.14,<3.15"
+# the libraries the back end needs at run time; the Docker image installs only these
+dependencies = [
+    # FastAPI: the web framework that turns Python functions into API endpoints and writes /docs
+    "fastapi==0.168.3",
+    # uvicorn: the web server that runs the FastAPI app and listens on a port
+    "uvicorn==0.58.0",
+    # pydantic: checks the JSON of each request and response against a schema (FastAPI builds on it)
+    "pydantic==2.14.4",
+    # scikit-learn: the TF-IDF vectorizer and the naive Bayes model inside the saved pipeline
+    "scikit-learn==1.10.0",
+    # joblib: saves the fitted pipeline to a file and loads it again
+    "joblib==1.6.0",
+]
+
+# [dependency-groups]: extra lists of libraries that are installed only when you ask for them
+[dependency-groups]
+# "train": only train.py needs these, to download and read the data; the back-end image does not install them.
+# Use them with: uv run --group train train-model
+train = [
+    # pandas: tables (DataFrames) for the reviews
+    "pandas==3.1.2",
+    # pyarrow: lets pandas read Parquet files, the format of the data set
+    "pyarrow==26.0.1",
+    # huggingface-hub: downloads the data set files from the Hugging Face Hub
+    "huggingface-hub==2.8.0",
+]
+
+# [project.scripts]: commands that uv creates in the environment. "train-model" runs the function main()
+# in the module movie_review_sentiment.train, so `uv run --group train train-model` trains and saves the model.
+[project.scripts]
+train-model = "movie_review_sentiment.train:main"
+
+# [build-system]: how to turn src/movie_review_sentiment/ into an installable package.
+# uv_build is uv's own build backend; `uv init --package` writes this table. The range matches the uv version
+# of the Dockerfile (0.14), so uv uses its built-in copy and downloads nothing extra.
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"

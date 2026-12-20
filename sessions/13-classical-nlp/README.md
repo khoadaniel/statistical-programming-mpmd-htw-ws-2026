@@ -32,6 +32,14 @@
 
 [Open notebook](workbooks/end-to-end-text-classification.ipynb)
 
+**End-to-end: from word counts to a classifier.** The short first step on the Rotten Tomatoes reviews: how `CountVectorizer` turns a text into a row of word counts (bag-of-words), the vocabulary learned on the training set only, how logistic regression gives every word a weight and turns the sum into a probability, one review computed by hand, the test accuracy, and what a bag of words cannot see. One model with its default settings, no cross-validation and no tuning.
+
+[Open notebook](workbooks/end-to-end-bag-of-words-classifier.ipynb)
+
+**End-to-end: movie review sentiment classification with word counts.** Short film reviews from Rotten Tomatoes (Pang and Lee, Cornell) labelled positive or negative, in the seven steps from the problem to the report: TF-IDF on the training set, why removing stop words deletes negations, TF-IDF and logistic regression against TF-IDF and naive Bayes, both tuned on the same five folds, then compared on the same 50 splits by the paired difference in ROC AUC with its corrected interval and a smallest difference that matters, the threshold tuned by F1, the words the model learned, the errors read in full, and bootstrap intervals with the paired interval of the difference. The end-to-end notebook on embeddings and language models solves the same problem on the same split.
+
+[Open notebook](workbooks/end-to-end-movie-review-sentiment-classification.ipynb)
+
 ## Team project until the next session
 
 A TF-IDF classifier on the team's own validation design, error analysis, and checkpoint 1 on the class board: split design, model, accuracy and macro-F1 with intervals.

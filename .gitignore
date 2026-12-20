@@ -26,6 +26,8 @@ htmlcov/
 # Model and library outputs
 catboost_info/
 mlruns/
+# Fine-tuned models saved by the notebooks (hundreds of MB each)
+sessions/*/workbooks/models/
 *.duckdb
 *.duckdb.wal
 

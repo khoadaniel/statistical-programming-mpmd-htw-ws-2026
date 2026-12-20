@@ -4,8 +4,8 @@ Run it from the repository folder:
 
     uv run check_setup
 
-It checks the tools (Git, uv), the Python environment, the course packages and the VS Code
-settings, and prints one line per check with a fix for every problem. It changes nothing on the
+It checks the tools (Git, uv), the Python environment, the course packages, the VS Code
+settings and Docker, and prints one line per check with a fix for every problem. It changes nothing on the
 computer. Exit code 0 means ready; 1 means at least one required check failed.
 """
 
@@ -184,6 +184,61 @@ def check_vscode() -> None:
         report(OK, "VS Code command", "code found")
 
 
+def check_docker() -> None:
+    """Docker and Docker Compose, for the deployment workspaces (GETTING_STARTED.md, step 8).
+
+    Only warnings: Docker is not needed for the first classes, and a missing Docker must not block the rest.
+    """
+    step = f"{GUIDE}, step 8"
+    docker = run(command=["docker", "--version"])
+    if docker is None:
+        report(
+            status=WARN,
+            what="Docker",
+            detail="not found (needed for the deployment workspaces)",
+            fix=f"Install Docker Desktop ({step}), start it once, then open a new terminal.",
+        )
+        return
+    report(status=OK, what="Docker", detail=docker.replace("Docker version ", ""))
+
+    compose = run(command=["docker", "compose", "version"])
+    # The old standalone program has a hyphen: `docker-compose`. The course writes `docker compose`, with a space.
+    standalone = run(command=["docker-compose", "version"]) if compose is None else None
+    if compose is None and standalone is not None:
+        report(
+            status=WARN,
+            what="Docker Compose",
+            detail=f"only the standalone `docker-compose` (with a hyphen): {standalone}",
+            fix=f"The course writes `docker compose` (with a space). Install Docker Desktop, or on Linux "
+            f"with Docker Engine the package docker-compose-plugin ({step}). Until then, type "
+            f"`docker-compose` where the course writes `docker compose` (version 2 or later only).",
+        )
+    elif compose is None:
+        report(
+            status=WARN,
+            what="Docker Compose",
+            detail="not found",
+            fix=f"Docker Desktop includes it; with Docker Engine on Linux, install the package "
+            f"docker-compose-plugin ({step}).",
+        )
+    else:
+        report(status=OK, what="Docker Compose", detail=compose.replace("Docker Compose version ", ""))
+
+    # `docker info` asks the Docker engine itself; it fails when Docker Desktop is not running,
+    # or on Linux when the user may not use Docker without sudo.
+    server = run(command=["docker", "info", "--format", "{{.ServerVersion}}"])
+    if not server:
+        report(
+            status=WARN,
+            what="Docker engine",
+            detail="not running or not reachable",
+            fix="Start Docker Desktop and run the check again. With Docker Engine on Linux: "
+            f"sudo systemctl start docker, and the post-installation steps ({step}).",
+        )
+    else:
+        report(status=OK, what="Docker engine", detail=f"running, version {server}")
+
+
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
@@ -194,6 +249,7 @@ def main() -> int:
         ("Python", check_python),
         ("Packages (this takes a few seconds)", check_packages),
         ("VS Code", check_vscode),
+        ("Docker", check_docker),
     ]:
         print(f"\n{title}")
         check()
