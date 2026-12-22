@@ -2,7 +2,7 @@
 # Where it fits: it wires the two folders next to it. Each folder is one service with its own Dockerfile:
 #
 #   backend/   the Python project: FastAPI app + model     -> service "backend",  http://localhost:8001 on your laptop
-#   frontend/  the web page and nginx                      -> service "frontend", http://localhost:3001 on your laptop
+#   frontend/  the web page and nginx                      -> service "frontend", http://localhost:3002 on your laptop
 #
 #   browser --> frontend (nginx) --/api/--> backend (FastAPI) --> backend/models/sentiment_model.joblib
 #
@@ -48,11 +48,11 @@ services:
     # build.context: the frontend folder and the Dockerfile in it
     build:
       context: ./frontend
-    # "laptop:container": nginx listens on port 3001 inside the container (frontend/nginx.conf), and Docker
-    # publishes it on the same port of your laptop: the page is at http://localhost:3001.
-    # 3001 for the page and 8001 for the API: "three thousand one" and "eight thousand one", easy to say and to tell apart.
+    # "laptop:container": nginx listens on port 3002 inside the container (frontend/nginx.conf), and Docker
+    # publishes it on the same port of your laptop: the page is at http://localhost:3002.
+    # 3002 for the page and 8001 for the API: two numbers that are easy to tell apart.
     ports:
-      - "3001:3001"
+      - "3002:3002"
     # depends_on with condition service_healthy: start the front end only after the back end's health check
     # has passed, so that the first request from the page already finds a ready API.
     depends_on:

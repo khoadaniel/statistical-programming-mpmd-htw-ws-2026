@@ -11,7 +11,7 @@ One model, two services, each in its own folder with its own Dockerfile, and eac
 
 ```mermaid
 flowchart LR
-    B["Browser"] -- "page" --> F["frontend: nginx<br/>localhost:3001"]
+    B["Browser"] -- "page" --> F["frontend: nginx<br/>localhost:3002"]
     F -- "/api/predict" --> A["backend: FastAPI<br/>localhost:8001"]
     P["Other programs<br/>curl, scripts"] -- "/predict" --> A
     A --> M["backend/models/<br/>sentiment_model.joblib"]
@@ -66,7 +66,7 @@ docker compose up --build --watch
 
 Compose starts the back end first and the front end only after the back end answers `GET /health` (the `healthcheck` in `docker-compose.yml`). The model file is built into the back-end image, so after you train again, run the command again.
 
-> **Port already in use?** If the start stops with *port is already allocated* (or *address already in use*), another program still holds port 3001 or 8001, often a container you forgot to stop. Find it and remove it, here for port 8001:
+> **Port already in use?** If the start stops with *port is already allocated* (or *address already in use*), another program still holds port 3002 or 8001, often a container you forgot to stop. Find it and remove it, here for port 8001:
 >
 > ```bash
 > # a container? list the containers that publish port 8001, then remove them (-f: stop them first)
@@ -100,7 +100,7 @@ curl -X POST http://localhost:8001/predict \
 
 ## 4. Then the front end
 
-Open **http://localhost:3001**, type a review and click **Predict** (or press ⌘ + Enter / Ctrl + Enter). The page shows the label and the probability as a bar, with a line at the threshold. The history lists the results of this visit; refreshing the page clears it.
+Open **http://localhost:3002**, type a review and click **Predict** (or press ⌘ + Enter / Ctrl + Enter). The page shows the label and the probability as a bar, with a line at the threshold. The history lists the results of this visit; refreshing the page clears it.
 
 The page sends its requests to `/api/predict` on its own address. nginx passes them on to the back end ([frontend/nginx.conf](frontend/nginx.conf) explains why a proxy and not CORS).
 
