@@ -29,7 +29,7 @@
 - Abstention: routing unsure requests to a customs officer, and an LLM only for the unsure cases.
 - Checkpoint 2: TF-IDF plus embeddings against checkpoint 1 with a paired bootstrap, and the post for the class board.
 
-**End-to-end: sentiment classification with embeddings and a language model.** The film reviews of the Session 13 end-to-end notebook on the same split, in the seven steps from the problem to the report: tokens of an embedding model, sentence embeddings and what they add to word counts, a map of the training embeddings, TF-IDF with naive Bayes against logistic regression on small and larger E5 embeddings, chosen by ROC AUC on the same five folds, the threshold tuned by F1, bootstrap intervals with the paired interval of the difference; then Claude Haiku 5.5 labels test reviews zero-shot with structured output, compared with the chosen model on quality, time and cost.
+**End-to-end: sentiment classification with embeddings and a language model.** The film reviews of the Session 13 end-to-end notebook on the same split, in the seven steps from the problem to the report: tokens of an embedding model, sentence embeddings and what they add to word counts, a map of the training embeddings, TF-IDF with naive Bayes against logistic regression on small and larger E5 embeddings, each with one fixed setting and chosen by ROC AUC on one validation set (no grid search, cross-validation or threshold tuning, to keep the work simple), test scores at the threshold 0.5 with bootstrap intervals and the paired interval of the difference; then Claude Haiku 5.5 labels test reviews zero-shot with structured output, compared with the chosen model on quality, time and cost.
 
 [Open notebook](workbooks/end-to-end-sentiment-with-embeddings.ipynb)
 
