@@ -1,0 +1,239 @@
+<!--
+  frontend/index.html: the structure of the web page (what is on it). style.css says how it looks,
+  app.js says what it does.
+  Where it fits: nginx in the front-end container sends this file to the browser at http://localhost:3003.
+  The page sends each request to /api/predict and asks /api/health whether the back end is up;
+  nginx passes both on to the back end.
+  The page is laid out for a laptop screen: input and result side by side, the two explanations below at full width.
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Request intent with DistilBERT</title>
+  <!-- the font Archivo (open licence) from Google Fonts; offline, style.css falls back to system-ui -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <!-- an empty icon, so that the browser does not ask nginx for /favicon.ico -->
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <main class="page">
+
+    <!-- the top bar: what the model is, and whether the back end answers (app.js asks /api/health) -->
+    <nav class="topbar">
+      <span class="badge">DistilBERT · fine-tuned · 59 intents</span>
+      <span id="api-status" class="status">
+        <span class="status-dot"></span><span id="api-status-text">Checking the API…</span>
+      </span>
+    </nav>
+
+    <header class="intro">
+      <h1>What does the assistant want to do?</h1>
+      <p class="subtitle">Type a request to a voice assistant. The model picks one of 59 intents, and shows how the words of
+        your request looked at each other on the way.</p>
+    </header>
+
+    <div class="workspace">
+
+      <!-- the input -->
+      <section class="card">
+        <label for="request-input" class="field-label">Your request</label>
+        <!-- maxlength: the same limit as the API (MAX_REQUEST_CHARACTERS in backend/src/request_intent/config.py) -->
+        <textarea id="request-input" rows="3" maxlength="300" placeholder="wake me up at seven tomorrow"></textarea>
+        <div class="meta-row">
+          <span id="character-count" class="counter">0 / 300 characters</span>
+          <span class="limit-note">The model reads at most 64 tokens and cuts the rest.</span>
+        </div>
+
+        <!-- example requests, in pairs that differ in a few words; a click puts the text in the box and predicts -->
+        <div class="examples">
+          <span class="examples-label">Try pairs</span>
+          <span class="example-pair">
+            <button type="button" class="chip" data-text="order a pizza">order a pizza</button>
+            <button type="button" class="chip" data-text="where can i order a pizza">where can i order a pizza</button>
+          </span>
+          <span class="example-pair">
+            <button type="button" class="chip" data-text="i like this song">i like this song</button>
+            <button type="button" class="chip" data-text="i don't like this song">i don't like this song</button>
+          </span>
+          <span class="example-pair">
+            <button type="button" class="chip" data-text="book a train to paris">book a train to paris</button>
+            <button type="button" class="chip" data-text="how long is the train to paris">how long is the train to paris</button>
+          </span>
+          <span class="example-pair">
+            <button type="button" class="chip" data-text="play a game">play a game</button>
+            <button type="button" class="chip" data-text="play my audiobook">play my audiobook</button>
+          </span>
+        </div>
+
+        <div class="actions">
+          <span class="hint"><kbd>⌘</kbd> <kbd>Enter</kbd> or <kbd>Ctrl</kbd> <kbd>Enter</kbd></span>
+          <button id="predict-button" type="button" class="primary">Predict</button>
+        </div>
+        <p id="error-message" class="error" role="alert"></p>
+      </section>
+
+      <!-- the result -->
+      <section class="card result-card">
+        <p id="result-empty" class="empty-state">The result appears here.</p>
+        <div id="result-body" hidden>
+          <div class="result-top">
+            <span id="result-intent" class="pill intent"></span>
+            <div class="probability-block">
+              <span id="result-probability" class="probability"></span>
+              <span class="probability-caption">probability of this intent</span>
+            </div>
+          </div>
+          <!-- the 5 most probable intents, each with a bar (app.js fills the list) -->
+          <ol id="top-intents" class="top-intents"></ol>
+          <dl class="stats">
+            <div class="stat">
+              <dt>Model time</dt>
+              <dd id="model-latency"></dd>
+              <span class="stat-note">one forward pass</span>
+            </div>
+            <div class="stat">
+              <dt>Round trip</dt>
+              <dd id="round-trip-latency"></dd>
+              <span class="stat-note">with the extra passes</span>
+            </div>
+            <div class="stat">
+              <dt>Tokens</dt>
+              <dd id="token-count"></dd>
+              <span class="stat-note">[CLS] and [SEP] included</span>
+            </div>
+          </dl>
+        </div>
+      </section>
+    </div>
+
+    <!-- part 1: attention. hidden until the first result -->
+    <section id="attention-card" class="card explain-card" hidden>
+      <div class="explain-head">
+        <div>
+          <h2>Who attends to whom</h2>
+          <p class="explain-lead">
+            In each of the 6 layers, each of the 12 <b>heads</b> gives every token a <b>weighted average</b> of the value
+            vectors of all tokens, itself included; the 12 results are joined and passed to the next step of the layer.
+            The weights are the <b>attention</b>: token <i>i</i> gives token <i>j</i> the weight
+            <span class="formula">softmax<sub><i>j</i></sub>(<i>q<sub>i</sub></i> · <i>k<sub>j</sub></i> / √64)</span>,
+            so every row of a table adds up to <b>100 %</b>. That makes 72 tables for every request.
+          </p>
+        </div>
+        <div class="legend">
+          <span><i class="swatch ink"></i>attention of the chosen token</span>
+          <span><i class="swatch faint"></i>attention of the other tokens</span>
+          <span><i class="swatch special"></i>[CLS] and [SEP], added by the tokenizer</span>
+        </div>
+      </div>
+
+      <!-- the controls: one layer and one head (or the average of the 12 heads); Play steps through the layers -->
+      <div class="controls">
+        <div class="control-group">
+          <span class="control-label">Layer</span>
+          <div id="layer-buttons" class="segmented"></div>
+          <button id="play-button" type="button" class="play">▶ Play the layers</button>
+        </div>
+        <div class="control-group">
+          <span class="control-label">Head</span>
+          <div id="head-buttons" class="segmented"></div>
+        </div>
+      </div>
+
+      <!-- what the chosen table does, in numbers: shares of attention that go to [CLS]/[SEP], itself, its neighbours -->
+      <div id="head-summary" class="head-summary"></div>
+
+      <!-- two views of the same table: lines on the left, the numbers on the right -->
+      <div class="attention-views">
+        <figure class="view">
+          <figcaption>Lines: hover or click a token on the left. Tip: choose [CLS] and press Play, because its last vector is the one the classification head reads</figcaption>
+          <div id="attention-lines" class="attention-lines"></div>
+        </figure>
+        <figure class="view">
+          <figcaption>The numbers: one row per token, in % (every row adds up to 100)</figcaption>
+          <div id="attention-matrix" class="attention-matrix"></div>
+        </figure>
+      </div>
+      <p id="focus-sentence" class="focus-sentence"></p>
+
+      <!-- all 72 heads at once; a click chooses that layer and head -->
+      <div class="overview">
+        <div class="overview-head">
+          <h3>All 72 tables at a glance</h3>
+          <span class="hint">One small table per layer and head, drawn like the table above. Click one to open it.</span>
+        </div>
+        <!-- how to read the small tables: the three patterns that Clark et al. (2019) describe -->
+        <p class="grid-key">
+          <span><b>Dark first or last column</b>: the words park their attention on [CLS] or [SEP]</span>
+          <span><b>Dark line just right of the diagonal</b>: each token looks at the next token</span>
+          <span><b>Just left of it</b>: at the previous token</span>
+          <span><b>Spread grey</b>: attention over the whole request</span>
+        </p>
+        <div id="head-grid" class="head-grid"></div>
+      </div>
+      <p class="source-note">
+        Views after Vig, <a href="https://aclanthology.org/P19-3007/">A Multiscale Visualization of Attention in the
+        Transformer Model</a> (BertViz), ACL 2019. Head patterns after Clark, Khandelwal, Levy and Manning,
+        <a href="https://aclanthology.org/W19-4828/">What Does BERT Look At?</a>, BlackboxNLP 2019.
+      </p>
+    </section>
+
+    <!-- part 2: the decision. hidden until the first result -->
+    <section id="decision-card" class="card explain-card" hidden>
+      <div class="explain-head">
+        <div>
+          <h2>How the words reach the decision</h2>
+          <p class="explain-lead">
+            In naive Bayes, the pushes of the words added up exactly to the decision. Here they cannot: the words mix with
+            each other in six layers, and only the vector of <b>[CLS]</b> goes on to the classification head. So we
+            <b>measure</b> each word instead: the request runs again without the word, and we compare the probability of
+            the predicted intent with and without it, in percentage points (pp). The grey line under each word shows, for
+            comparison, how much <b>[CLS]</b> looks at it in the last layer: attention and effect often disagree.
+          </p>
+        </div>
+        <div class="legend">
+          <span><i class="swatch positive"></i>supports the intent (lower without it)</span>
+          <span><i class="swatch negative"></i>works against it (higher without it)</span>
+        </div>
+      </div>
+
+      <!-- the request as the model reads it: its WordPiece tokens -->
+      <div class="reading">
+        <span class="reading-label">The request as the model reads it: WordPiece tokens, coloured by their word's effect</span>
+        <p id="token-reading" class="token-reading"></p>
+      </div>
+
+      <div id="flow" class="flow" role="img" aria-label="Flow from the words of the request to the predicted intent"></div>
+      <p id="flow-equation" class="flow-equation"></p>
+
+      <!-- the order test: the same words in reverse order (app.js fills it in) -->
+      <div class="order-test">
+        <h3>Does the order of the words matter?</h3>
+        <div id="order-result" class="order-result"></div>
+      </div>
+      <p class="source-note">
+        Why attention weights alone do not explain a prediction: Jain and Wallace,
+        <a href="https://aclanthology.org/N19-1357/">Attention is not Explanation</a>, NAACL 2019; and the reply by
+        Wiegreffe and Pinter, <a href="https://aclanthology.org/D19-1002/">Attention is not not Explanation</a>, EMNLP 2019.
+      </p>
+    </section>
+
+    <!-- the history of this visit -->
+    <section class="history">
+      <div class="history-head">
+        <h2>History of this visit</h2>
+        <span class="hint">Refreshing the page clears it. Nothing is stored.</span>
+      </div>
+      <ol id="history-list"></ol>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

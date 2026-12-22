@@ -1,0 +1,10 @@
+# .gitignore: files that git must not track.
+# Where it fits: the model folder is copied from the notebook's models/ folder on each laptop (README, step 1),
+# and it is about 0.27 GB, so it is not stored in the repository.
+
+# the local Python environment of uv
+.venv/
+__pycache__/
+# the copied model folder; models/.gitkeep keeps the empty folder in git
+models/*
+!models/.gitkeep

@@ -1,0 +1,45 @@
+# pyproject.toml: the project file that uv reads.
+# It names the project, lists the libraries it needs (each pinned to one exact version, "=="),
+# and says how to build the package in src/request_intent/.
+# `uv lock` turns this list into uv.lock, which also pins every library that these libraries need,
+# so your laptop and the back-end container use exactly the same versions.
+# This matters for the model: the notebook saved it with torch 2.14 and transformers 5.19, and the back end loads it
+# with the same versions.
+
+[project]
+# uv turns the hyphens into underscores to find the package folder: src/request_intent/ (the "src layout")
+name = "request-intent"
+version = "1.0.0"
+description = "A fine-tuned DistilBERT intent classifier for voice-assistant requests, served by a FastAPI back end that also returns its attention weights."
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    # FastAPI: the web framework that turns Python functions into API endpoints and writes /docs
+    "fastapi==0.168.3",
+    # uvicorn: the web server that runs the FastAPI app and listens on a port
+    "uvicorn==0.58.0",
+    # pydantic: checks the JSON of each request and response against a schema (FastAPI builds on it)
+    "pydantic==2.14.4",
+    # torch: PyTorch, runs the network (the encoder and the classification head)
+    "torch==2.14.1",
+    # transformers: the DistilBERT encoder class and the WordPiece tokenizer (Hugging Face)
+    "transformers==5.19.0",
+    # safetensors: reads the saved parameters, model.safetensors
+    "safetensors==0.8.0",
+]
+
+# PyTorch from PyPI includes NVIDIA GPU libraries on Linux (about 3 GB), and the container is Linux. The back end
+# runs on the CPU, so Linux takes the CPU-only build from the PyTorch index; macOS and Windows get CPU builds from
+# PyPI anyway. The same settings as the course's own pyproject.toml.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true      # use this index only for the packages that name it below
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+# [build-system]: how to turn src/request_intent/ into an installable package (uv's own build backend,
+# the range matches the uv version of the Dockerfile, 0.14)
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
